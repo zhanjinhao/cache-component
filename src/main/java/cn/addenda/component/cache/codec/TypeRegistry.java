@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 一类 wire 编解码器的统一入口。
  * <p>
- * {@link #encodeWire(Object)} 返回可以直接写入 redis 的 wire 区间；
+ * {@link #encode(Object)} 返回可以直接写入 redis 的 wire 区间；
  * {@link #canDecode(byte[], int, int)} 判断字节区间是否属于当前 registry，
  * payload 的合法性由 {@link #decode(byte[], int, int)} 校验。
  *
@@ -44,7 +44,7 @@ public interface TypeRegistry {
    * <p>
    * 调用方应先通过 {@link #canEncode(Object)} 确认当前 registry 负责该对象。
    */
-  WireBytes encodeWire(Object o);
+  WireBytes encode(Object o);
 
   /**
    * 当前 registry 识别该 wire 区间时返回 true。
