@@ -322,9 +322,9 @@ public class LruKKVCacheTest {
   @Test
   public void testRemoveDoesNotDestroyAnotherKeysAdmissionProgress() {
     Assert.assertTrue("对照组：不做那次 remove，P 攒够分后写一次就落地",
-            admissionSurvivesWithoutRemove());
+    admissionSurvivesWithoutRemove());
     Assert.assertTrue("实验组：中间删一个从未存在过的 key，P 的进度不该受影响",
-            admissionSurvivesAfterRemove());
+    admissionSurvivesAfterRemove());
   }
 
   /**

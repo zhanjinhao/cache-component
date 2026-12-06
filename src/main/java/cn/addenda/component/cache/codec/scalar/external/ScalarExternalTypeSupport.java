@@ -97,6 +97,19 @@ public abstract class ScalarExternalTypeSupport extends ScalarValueSupport {
   }
 
   /**
+   * 把单个 char 转换为 payload 文本。
+   * <p>
+   * 代理项（surrogate）必须以 {@code \\uXXXX} 形式写出：char 只是 UTF-16 code unit，
+   * 孤立代理项无法通过 UTF-8 编码保留，{@code String.getBytes(UTF_8)} 会把它替换成 '?'。
+   */
+  protected String escapeCharacter(char value) {
+    if (Character.isSurrogate(value)) {
+      return String.format("\\u%04x", (int) value);
+    }
+    return escape(String.valueOf(value));
+  }
+
+  /**
    * 把文本解析为单个 UTF-16 字符；文本先执行反转义，长度必须为 1。
    */
   protected Character parseCharacter(String text) {

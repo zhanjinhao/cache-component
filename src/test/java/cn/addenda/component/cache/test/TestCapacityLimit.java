@@ -34,6 +34,7 @@ public final class TestCapacityLimit {
       Field field = KVCache.class.getField("UNLIMITED_CAPACITY");
       Field modifiers = Field.class.getDeclaredField("modifiers");
       modifiers.setAccessible(true);
+      // modifiers 是位掩码；~Modifier.FINAL 把 FINAL 位取反，再按位与即可清除 FINAL 标志
       modifiers.setInt(field, field.getModifiers() & ~Modifier.FINAL);
       int old = field.getInt(null);
       field.setInt(null, value);

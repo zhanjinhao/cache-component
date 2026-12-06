@@ -750,6 +750,20 @@ public class ScalarValueSupportTest {
             support._corrupted("{}", "{}").getMessage());
   }
 
+  @Test
+  public void testCorruptedMessageTruncatesLongText() {
+    StringBuilder builder = new StringBuilder();
+    for (int i = 0; i < 1000; i++) {
+      builder.append('x');
+    }
+
+    String message = support._corrupted(builder.toString(), "reason").getMessage();
+    Assert.assertTrue(message.contains("..."));
+    Assert.assertTrue(message.endsWith("xxx]: reason."));
+    Assert.assertTrue("损坏文本展示最多 128 个字符",
+            message.length() <= "Corrupted Redis KVCache value []: reason.".length() + 128);
+  }
+
   // ------------------------------------------------------------------
   // helpers
   // ------------------------------------------------------------------

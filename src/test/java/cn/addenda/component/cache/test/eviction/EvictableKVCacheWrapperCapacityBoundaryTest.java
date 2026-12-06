@@ -292,7 +292,7 @@ public class EvictableKVCacheWrapperCapacityBoundaryTest {
         Assert.assertTrue(name + ": size 越界了，" + cache.size() + " > " + cache.capacity(),
                 cache.size() <= cache.capacity());
         Assert.assertEquals(name + ": 第 " + i + " 步，size() 与底层存储条数对不上",
-                delegateSize(cache), cache.size());
+        delegateSize(cache), cache.size());
       }
     }
   }
