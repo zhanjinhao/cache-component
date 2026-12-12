@@ -1,6 +1,7 @@
 package cn.addenda.component.cache.codec;
 
 import cn.addenda.component.base.string.Slf4jUtils;
+import cn.addenda.component.cache.ErrorReportSupport;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -92,20 +93,33 @@ public abstract class ScalarValueSupport {
    * 解析指定区间中 {@code @<typePrefix>:} 的 scalar 类型前缀。
    */
   protected String scalarTypePrefix(byte[] bytes, int offset, int length) {
+    int index = scalarTypeColon(bytes, offset, length);
+    if (index < 0) {
+      return null;
+    }
+    int start = offset + 1;
+    // 用 SCALAR_CHARSET（UTF-8）还原类型名，起始位置为 start，有效长度为 index - start
+    return new String(bytes, start, index - start, TypeRegistry.SCALAR_CHARSET);
+  }
+
+  /**
+   * 返回 {@code @<typePrefix>:} 中冒号的绝对下标；格式不合法时返回 -1。
+   * <p>
+   * 只扫描类型名前缀，不解析 payload。
+   */
+  protected int scalarTypeColon(byte[] bytes, int offset, int length) {
     // bytes 为 null 时无法解析出类型名
     // 长度小于 3 时无法同时容纳 '@'、至少一个类型名字符和 ':'
     // 首字节必须是 scalar 前缀 '@'
     if (bytes == null || offset < 0 || length < 3
             || offset > bytes.length - length
             || bytes[offset] != (byte) TypeRegistry.SCALAR_PREFIX) {
-      // 返回 null 表示当前 wire 不属于 scalar 文本格式
-      return null;
+      return -1;
     }
     // 第二个字符同样是 '@' 时，wire 属于 String identity 的 '@@' 转义
     // todo 这里其实是有耦合的，依赖了子类StringIdentityType的规则
     if (bytes[offset + 1] == (byte) TypeRegistry.SCALAR_PREFIX) {
-      // 返回 null 表示当前 wire 不属于 scalar 文本格式
-      return null;
+      return -1;
     }
     // 类型名从 '@' 之后的第一个字节开始
     int start = offset + 1;
@@ -121,19 +135,16 @@ public abstract class ScalarValueSupport {
       int b = bytes[index] & 0xFF;
       // 类型名限定为可打印 ASCII 字符
       if (!isPrintableAscii(b)) {
-        // 遇到不可打印字符时返回 null
-        return null;
+        return -1;
       }
       // 当前字节合法，继续扫描下一个字节
       index++;
     }
     // 类型名为空、扫描到区间末尾或达到最大长度仍未遇到冒号时，无法确定类型名
     if (index == start || index >= offset + length || index >= nameLimit) {
-      // 返回 null 表示类型名格式不完整或超过最大长度
-      return null;
+      return -1;
     }
-    // 用 SCALAR_CHARSET（UTF-8）还原类型名，起始位置为 start，有效长度为 index - start
-    return new String(bytes, start, index - start, TypeRegistry.SCALAR_CHARSET);
+    return index;
   }
 
   /**
@@ -280,11 +291,15 @@ public abstract class ScalarValueSupport {
   }
 
   /**
-   * 构造 wire 文本损坏的异常，消息包含原始文本和损坏原因。
+   * 构造 wire 文本损坏的异常，消息包含截断后的原始文本和损坏原因。
+   * <p>
+   * 损坏文本可能来自任意长度的 wire，异常消息最多展示
+   * {@value ErrorReportSupport#MAX_DISPLAY_LENGTH} 个字符，避免为错误路径构造巨大字符串。
    */
   protected CacheCodecException corrupted(String text, String reason) {
     return new CacheCodecException(Slf4jUtils.format(
-            "Corrupted Redis KVCache value [{}]: {}.", text, reason));
+            "Corrupted Redis KVCache value [{}]: {}.",
+            ErrorReportSupport.abbreviate(text), reason));
   }
 
 }
