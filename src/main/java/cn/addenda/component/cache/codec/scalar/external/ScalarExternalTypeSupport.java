@@ -2,6 +2,8 @@ package cn.addenda.component.cache.codec.scalar.external;
 
 import cn.addenda.component.cache.codec.ScalarValueSupport;
 
+import java.util.function.Function;
+
 /**
  * ScalarExternalType / ScalarExternalArrayType 实现的公共工具基类。
  * <p>
@@ -97,15 +99,28 @@ public abstract class ScalarExternalTypeSupport extends ScalarValueSupport {
   }
 
   /**
+   * 用统一的损坏文本异常包装任意解析器。
+   * <p>
+   * 日期、数值、UUID 等标准库解析器通常抛 {@link NumberFormatException} /
+   * {@link java.time.DateTimeException}；这里统一转换为 {@link cn.addenda.component.cache.codec.CacheCodecException}。
+   */
+  protected <T> T parseWithCorrupted(String text, String reason, Function<String, T> parser) {
+    if (text == null) {
+      return null;
+    }
+    try {
+      return parser.apply(text);
+    } catch (RuntimeException e) {
+      throw corrupted(text, reason);
+    }
+  }
+
+  /**
    * 把单个 char 转换为 payload 文本。
    * <p>
-   * 代理项（surrogate）必须以 {@code \\uXXXX} 形式写出：char 只是 UTF-16 code unit，
-   * 孤立代理项无法通过 UTF-8 编码保留，{@code String.getBytes(UTF_8)} 会把它替换成 '?'。
+   * 孤立 surrogate 不做转义；后续 UTF-8 编码会把它替换成 {@code ?}。
    */
   protected String escapeCharacter(char value) {
-    if (Character.isSurrogate(value)) {
-      return String.format("\\u%04x", (int) value);
-    }
     return escape(String.valueOf(value));
   }
 

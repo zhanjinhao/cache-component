@@ -628,7 +628,8 @@ public class ScalarValueSupportTest {
     };
     for (String value : values) {
       assertEscapeRoundTrip(value);
-      Assert.assertSame(value, support._escape(value));
+      Assert.assertSame("\u5B64\u7ACB surrogate \u4E0D\u518D\u8F6C\u4E49\uFF0Cescape \u5E94\u539F\u6837\u8FD4\u56DE",
+              value, support._escape(value));
     }
   }
 
