@@ -9,6 +9,9 @@ import java.nio.charset.StandardCharsets;
  * {@link #encode(Object)} 返回可以直接写入 redis 的 wire 区间；
  * {@link #canDecode(byte[], int, int)} 判断字节区间是否属于当前 registry，
  * payload 的合法性由 {@link #decode(byte[], int, int)} 校验。
+ * <p>
+ * 作为 {@code identityType} 传入 {@code DefaultValueCodecBuilder} 的实现会被 codec
+ * 按引用长期持有：实现必须线程安全，且 build 之后的编码/解码行为和类型元数据不得变化。
  *
  * @author addenda
  */

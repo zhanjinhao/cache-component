@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
  * 不进入 ValueCodec 的前缀编码；客户端 codec 直接写出。
  * <p>
  * 只用于 Lua 参数传递，不要用 RawBytes 写入会被 ValueCodec 读回的业务 value。
+ * KVCache 的写入口（含批量写）会在校验前显式拒绝 RawBytes，不依赖具体 codec 的
+ * {@link ValueCodec#validate(Object)}，避免是否放行随 identity / 原生 codec 变化。
  * 本类不对字节内容做任何 DefaultValueCodec 前缀隔离。
  * <p>
  * 约束：

@@ -20,7 +20,7 @@ public final class CacheAssertions {
   /**
    * 断言这次调用会被 {@link CacheIllegalArgumentException} 拒绝。
    * <p>
-   * 用在两类入参上：null key（各实现都要拦，见 {@code KVCache#assertKeyNotNull}），
+   * 用在两类入参上：null key（各实现都要拦，见 {@code KeyValidateSupport#validateKey}），
    * 以及构造器里的非法容量 / null delegate。
    *
    * @param what       出错的场景描述，拼进失败信息里，比如 {@code "LruKVCache: set"}
