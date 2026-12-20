@@ -40,4 +40,10 @@ public final class ExposedScalarExternalTypeSupport extends ScalarExternalTypeSu
   public Character _parseCharacter(String text) {
     return super.parseCharacter(text);
   }
+
+  public <T> T _parseWithCorrupted(String text, String reason,
+                                   java.util.function.Function<String, T> parser) {
+    return super.parseWithCorrupted(text, reason, parser);
+  }
+
 }

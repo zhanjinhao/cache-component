@@ -35,7 +35,7 @@ public final class ExposedScalarValueSupport extends ScalarValueSupport {
   }
 
   public String _decodeUtf8(byte[] bytes) {
-    return super.decodeUtf8(bytes);
+    return bytes == null ? null : super.decodeUtf8(bytes, 0, bytes.length);
   }
 
   public String _decodeUtf8(byte[] bytes, int offset, int length) {

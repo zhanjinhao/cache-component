@@ -298,6 +298,44 @@ public class ScalarExternalTypeSupportTest {
   }
 
   // ------------------------------------------------------------------
+  // parseWithCorrupted
+  // ------------------------------------------------------------------
+
+  @Test
+  public void testParseWithCorruptedNullText() {
+    Assert.assertNull(support._parseWithCorrupted(null, "invalid value", text -> {
+      Assert.fail("text 为 null 时不应调用 parser");
+      return "unexpected";
+    }));
+  }
+
+  @Test
+  public void testParseWithCorruptedPreservesCause() {
+    IllegalStateException cause = new IllegalStateException("parser failed");
+    CacheCodecException exception = assertCorrupted(
+            () -> support._parseWithCorrupted("x", "invalid value", text -> {
+              throw cause;
+            }), "invalid value");
+    Assert.assertEquals("Corrupted Redis KVCache value [x]: invalid value.",
+            exception.getMessage());
+    Assert.assertSame(cause, exception.getCause());
+  }
+
+  @Test
+  public void testParseWithCorruptedPropagatesCacheCodecException() {
+    CacheCodecException original = new CacheCodecException("original");
+    try {
+      support._parseWithCorrupted("x", "invalid value", text -> {
+        throw original;
+      });
+      Assert.fail("应抛出 parser 的 CacheCodecException");
+    } catch (CacheCodecException expected) {
+      Assert.assertSame(original, expected);
+      Assert.assertNull(expected.getCause());
+    }
+  }
+
+  // ------------------------------------------------------------------
   // exception message
   // ------------------------------------------------------------------
 

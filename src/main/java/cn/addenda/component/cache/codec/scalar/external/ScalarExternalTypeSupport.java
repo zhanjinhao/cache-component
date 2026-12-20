@@ -1,5 +1,6 @@
 package cn.addenda.component.cache.codec.scalar.external;
 
+import cn.addenda.component.cache.codec.CacheCodecException;
 import cn.addenda.component.cache.codec.ScalarValueSupport;
 
 import java.util.function.Function;
@@ -102,7 +103,9 @@ public abstract class ScalarExternalTypeSupport extends ScalarValueSupport {
    * 用统一的损坏文本异常包装任意解析器。
    * <p>
    * 日期、数值、UUID 等标准库解析器通常抛 {@link NumberFormatException} /
-   * {@link java.time.DateTimeException}；这里统一转换为 {@link cn.addenda.component.cache.codec.CacheCodecException}。
+   * {@link java.time.DateTimeException}；这里统一转换为
+   * {@link cn.addenda.component.cache.codec.CacheCodecException}，并保留原始 cause。
+   * 解析器已经抛出 {@code CacheCodecException} 时直接透传，避免重复包装。
    */
   protected <T> T parseWithCorrupted(String text, String reason, Function<String, T> parser) {
     if (text == null) {
@@ -110,8 +113,10 @@ public abstract class ScalarExternalTypeSupport extends ScalarValueSupport {
     }
     try {
       return parser.apply(text);
+    } catch (CacheCodecException e) {
+      throw e;
     } catch (RuntimeException e) {
-      throw corrupted(text, reason);
+      throw corrupted(text, reason, e);
     }
   }
 

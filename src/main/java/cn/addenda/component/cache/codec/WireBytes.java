@@ -14,6 +14,12 @@ import java.util.Arrays;
  *   <li>调用方只能读取，不得修改底层数组；</li>
  *   <li>需要独立、精确长度的数组时调用 {@link #toByteArray()}。</li>
  * </ul>
+ * <p>
+ * <b>异常层次</b>：本类是低层区间工具，非法区间直接抛 JDK
+ * {@link IllegalArgumentException}，不进入缓存的 {@code CacheException} 异常树。
+ * {@link ValueCodec#decode(byte[], int, int)} 的区间契约不同：由
+ * {@link DecodeRangeSupport} 统一校验并抛 {@link CacheCodecException}。
+ * 需要面向业务方的 decode 契约时，应使用后者，不要把本类的异常直接暴露为 decode 错误。
  *
  * @author addenda
  */
@@ -42,7 +48,9 @@ public final class WireBytes {
    * 包装数组的指定区间；{@code bytes} 为 null 时返回 null。
    * <p>
    * {@code bytes} 非 null 时，{@code offset} 和 {@code length} 必须落在其范围内，
-   * 否则抛 {@link IllegalArgumentException}。
+   * 否则抛 JDK {@link IllegalArgumentException}。这是低层工具的参数校验异常，
+   * 不属于 {@link CacheCodecException} 所在的缓存异常树；decode 的区间契约请使用
+   * {@link DecodeRangeSupport}。
    */
   public static WireBytes of(byte[] bytes, int offset, int length) {
     if (bytes == null) {

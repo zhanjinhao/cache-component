@@ -5,6 +5,7 @@ import cn.addenda.component.cache.ErrorReportSupport;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 
 /**
@@ -23,6 +24,19 @@ public abstract class ScalarValueSupport {
   private static final char BACKSLASH = '\\';
 
   /**
+   * 小写十六进制字符表，用于手工拼接控制字符的 {@code \}{@code uXXXX} 转义。
+   */
+  private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
+
+  /**
+   * 每个线程复用一个严格 UTF-8 decoder，避免每次解码都创建 CharsetDecoder。
+   */
+  private static final ThreadLocal<CharsetDecoder> UTF_8_DECODER =
+          ThreadLocal.withInitial(() -> TypeRegistry.SCALAR_CHARSET.newDecoder()
+                  .onMalformedInput(CodingErrorAction.REPORT)
+                  .onUnmappableCharacter(CodingErrorAction.REPORT));
+
+  /**
    * escape/unescape 需要保护的引号字符。
    */
   private static final char DOUBLE_QUOTE = '"';
@@ -37,7 +51,7 @@ public abstract class ScalarValueSupport {
    * 只判断首字节是否可能是 UTF-8 文本的起始字节，不扫描整个数组。
    * <p>
    * 返回 true 表示首字节符合 UTF-8 起始字节范围；整段字节的合法性由
-   * {@link #decodeUtf8(byte[])} 严格校验。
+   * {@link #decodeUtf8(byte[], int, int)} 严格校验。
    */
   protected boolean hasUtf8Prefix(byte[] bytes) {
     return bytes != null && hasUtf8Prefix(bytes, 0, bytes.length);
@@ -148,22 +162,14 @@ public abstract class ScalarValueSupport {
   }
 
   /**
-   * 用严格 UTF-8 解码整段字节；遇到非法字节时抛 {@link CacheCodecException}。
-   */
-  protected String decodeUtf8(byte[] bytes) {
-    return bytes == null ? null : decodeUtf8(bytes, 0, bytes.length);
-  }
-
-  /**
-   * 严格解码指定区间中的 UTF-8 字节。
+   * 用线程复用的严格 UTF-8 decoder 解码指定区间中的字节；遇到非法字节时抛
+   * {@link CacheCodecException}。
    */
   protected String decodeUtf8(byte[] bytes, int offset, int length) {
+    CharsetDecoder decoder = UTF_8_DECODER.get();
+    decoder.reset();
     try {
-      return TypeRegistry.SCALAR_CHARSET.newDecoder()
-              .onMalformedInput(CodingErrorAction.REPORT)
-              .onUnmappableCharacter(CodingErrorAction.REPORT)
-              .decode(ByteBuffer.wrap(bytes, offset, length))
-              .toString();
+      return decoder.decode(ByteBuffer.wrap(bytes, offset, length)).toString();
     } catch (CharacterCodingException e) {
       throw new CacheCodecException(
               "Unsupported cache value bytes: not valid UTF-8.", e);
@@ -210,7 +216,11 @@ public abstract class ScalarValueSupport {
           break;
         default:
           if (Character.isISOControl(c)) {
-            builder.append(String.format("\\u%04x", (int) c));
+            builder.append('\\').append('u')
+                    .append(HEX_DIGITS[((int) c >> 12) & 0xF])
+                    .append(HEX_DIGITS[((int) c >> 8) & 0xF])
+                    .append(HEX_DIGITS[((int) c >> 4) & 0xF])
+                    .append(HEX_DIGITS[(int) c & 0xF]);
           } else {
             builder.append(c);
           }
@@ -297,9 +307,16 @@ public abstract class ScalarValueSupport {
    * {@value ErrorReportSupport#MAX_DISPLAY_LENGTH} 个字符，避免为错误路径构造巨大字符串。
    */
   protected CacheCodecException corrupted(String text, String reason) {
+    return corrupted(text, reason, null);
+  }
+
+  /**
+   * 构造带原始 cause 的损坏异常。
+   */
+  protected CacheCodecException corrupted(String text, String reason, Throwable cause) {
     return new CacheCodecException(Slf4jUtils.format(
             "Corrupted Redis KVCache value [{}]: {}.",
-            ErrorReportSupport.abbreviate(text), reason));
+            ErrorReportSupport.abbreviate(text), reason), cause);
   }
 
 }
